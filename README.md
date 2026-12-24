@@ -23,8 +23,6 @@ Add a layer on top of the image for more behaviour.
 SELinux is off through `selinux=0`. The image has no SELinux policy and no `/etc/selinux/config`, so its
 files need no labels.
 
-The image has no `fsck.ext4`, so the root disk is not checked at boot. The kernel still replays the ext4 journal.
-
 ## Build and test
 
 ```

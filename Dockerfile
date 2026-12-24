@@ -3,9 +3,8 @@
 FROM rockylinux/rockylinux:9
 LABEL org.opencontainers.image.source=https://github.com/gear2000/ec2-boot-image-rocky
 # dracut-config-generic makes dracut build an initrd that is not host-specific (hostonly="no").
-# ponytail: no e2fsprogs, so the root disk is never checked with fsck. The kernel only replays the ext4 journal.
 RUN dnf install -y --setopt=install_weak_deps=False \
-      kernel-core dracut-config-generic systemd NetworkManager \
+      kernel-core dracut-config-generic systemd NetworkManager e2fsprogs sudo \
       https://s3.amazonaws.com/ec2-downloads-windows/SSMAgent/latest/linux_amd64/amazon-ssm-agent.rpm \
  && dnf clean all
 COPY rootfs/ /

@@ -13,7 +13,8 @@ echo 'LABEL=TARGET_ROOT / ext4 defaults 0 1' > /os/etc/fstab
 cp /test/probe.service /os/etc/systemd/system/
 ln -s ../probe.service /os/etc/systemd/system/multi-user.target.wants/
 truncate -s 2G /disk.raw
-mkfs.ext4 -q -L TARGET_ROOT -d /os /disk.raw
+# The same ext4 features as ec2-install-boot. The fsck of Rocky 9 does not know orphan_file.
+mkfs.ext4 -q -L TARGET_ROOT -O ^orphan_file,^metadata_csum_seed -d /os /disk.raw
 
 qemu-system-x86_64 -enable-kvm -cpu host -m 2048 -display none -no-reboot -serial "file:$log" \
   -kernel /vmlinuz -initrd /initrd -append "$cmdline" \
@@ -40,6 +41,8 @@ check "DNS" 'PROBE dns ok'
 check "ENA driver loads" 'PROBE ena ok'
 check "root is writable" 'PROBE root is writable'
 check "/etc/hosts and /etc/machine-id" 'PROBE hosts and machine-id ok'
+check "ssm-user becomes root with sudo" 'PROBE ssm-user becomes root with sudo'
+check "fsck checks the root disk" 'TARGET_ROOT: clean'
 check "SSM agent started" 'Started .*amazon-ssm-agent'
 # Without EC2 credentials the agent then stops, and systemd starts it again later.
 check "SSM agent looked for its EC2 identity" 'Checking if agent identity type EC2'

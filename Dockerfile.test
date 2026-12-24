@@ -1,8 +1,11 @@
 # QEMU and the files of the built image, to boot it without an EC2 instance.
+ARG RELEASE
+FROM ec2-boot-image-rocky:${RELEASE} AS os
+
 FROM ubuntu:26.04
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-system-x86 \
  && rm -rf /var/lib/apt/lists/*
-COPY --from=ec2-boot-image-rocky / /os/
+COPY --from=os / /os/
 COPY test/ /test/
 ENTRYPOINT ["/test/boot.sh"]

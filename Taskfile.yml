@@ -6,22 +6,33 @@ vars:
 
 tasks:
   build:
-    desc: Build the OCI image as {{.NAME}}
+    desc: Build the OCI images of Rocky Linux 9 and 10 as {{.NAME}}:9 and {{.NAME}}:10
     cmds:
-      - docker build -t {{.NAME}} .
+      - docker build --build-arg RELEASE=9 -t {{.NAME}}:9 .
+      - docker build --build-arg RELEASE=10 -t {{.NAME}}:10 .
 
   test:
-    desc: Put the built image on an ext4 disk and boot it in QEMU
+    desc: Put each built image on an ext4 disk and boot it in QEMU
     cmds:
-      - docker build -q -f Dockerfile.test -t {{.NAME}}-test .
-      - docker run --rm --name {{.NAME}}-test --device /dev/kvm {{.NAME}}-test
+      - docker build -q -f Dockerfile.test --build-arg RELEASE=9 -t {{.NAME}}-test:9 .
+      - docker run --rm --name {{.NAME}}-test-9 --device /dev/kvm {{.NAME}}-test:9
+      - docker build -q -f Dockerfile.test --build-arg RELEASE=10 -t {{.NAME}}-test:10 .
+      - docker run --rm --name {{.NAME}}-test-10 --device /dev/kvm {{.NAME}}-test:10
 
   push:
-    desc: Push the built image as latest and as TAG. Needs a docker login to Docker Hub
+    desc: Push 9 as 9 and TAG-9, and 10 as 10, TAG-10, latest and TAG. Needs a docker login to Docker Hub
     requires:
       vars: [TAG]
     cmds:
-      - docker tag {{.NAME}} {{.IMAGE}}:latest
-      - docker tag {{.NAME}} {{.IMAGE}}:{{.TAG}}
+      - docker tag {{.NAME}}:9 {{.IMAGE}}:9
+      - docker tag {{.NAME}}:9 {{.IMAGE}}:{{.TAG}}-9
+      - docker tag {{.NAME}}:10 {{.IMAGE}}:10
+      - docker tag {{.NAME}}:10 {{.IMAGE}}:{{.TAG}}-10
+      - docker tag {{.NAME}}:10 {{.IMAGE}}:latest
+      - docker tag {{.NAME}}:10 {{.IMAGE}}:{{.TAG}}
+      - docker push {{.IMAGE}}:9
+      - docker push {{.IMAGE}}:{{.TAG}}-9
+      - docker push {{.IMAGE}}:10
+      - docker push {{.IMAGE}}:{{.TAG}}-10
       - docker push {{.IMAGE}}:latest
       - docker push {{.IMAGE}}:{{.TAG}}

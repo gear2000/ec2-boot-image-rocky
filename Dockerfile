@@ -1,6 +1,8 @@
-# Rocky Linux 9 that ec2-install-boot can put on a disk and boot on an x86 Nitro EC2 instance.
+# Rocky Linux that ec2-install-boot can put on a disk and boot on an x86 Nitro EC2 instance.
+# RELEASE is the major release: 9 or 10.
 
-FROM rockylinux/rockylinux:9
+ARG RELEASE
+FROM rockylinux/rockylinux:${RELEASE}
 LABEL org.opencontainers.image.source=https://github.com/gear2000/ec2-boot-image-rocky
 # dracut-config-generic makes dracut build an initrd that is not host-specific (hostonly="no").
 RUN dnf install -y --setopt=install_weak_deps=False \

@@ -57,7 +57,7 @@ task test    # puts each on an ext4 disk and boots that in QEMU, and boots each 
 
 ## Not proven
 
-- The stage 1 images are built from the branch `three-stage` of ec2-install-boot until that is merged.
+- The stage 1 images are built from the recipe of ec2-install-boot at the commit named in the Taskfile.
 - The QEMU test of stage 1 boots its files and checks DHCP, the time server and the missing SSM agent and
   sudo. The switch root from stage 1 into these images is tested in ec2-install-boot.
 - They ran on one real EC2 instance only: on 2026-12-25 ec2-install-boot installed Rocky 9.9 and Rocky 10.3 on a `t3.small`, and SSM Run Command reached each over ENA. No other instance type was tried.

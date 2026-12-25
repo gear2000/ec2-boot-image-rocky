@@ -55,15 +55,19 @@ task build   # builds ec2-boot-image-rocky:9 and :10, and 9-stage1 and 10-stage1
 task test    # puts each on an ext4 disk and boots that in QEMU, and boots each stage 1. Needs /dev/kvm
 ```
 
-## Not proven
+## Proven and not proven
 
 - The stage 1 images are built from the recipe of ec2-install-boot at the commit named in the Taskfile.
-- The QEMU test of stage 1 boots its files and checks DHCP, the time server and the missing SSM agent and
-  sudo. The switch root from stage 1 into these images is tested in ec2-install-boot.
-- They ran on one real EC2 instance only: on 2026-12-25 ec2-install-boot installed Rocky 9.9 and Rocky 10.3 on a `t3.small`, and SSM Run Command reached each over ENA. No other instance type was tried.
-- An interactive Session Manager shell was not tried.
-- QEMU has no ENA network card and no EC2 credentials. The QEMU test gets its DHCP address through virtio, and shows that the SSM agent starts, not that it registers.
-- QEMU cannot reach `169.254.169.123`. The QEMU test shows that chronyd is enabled, runs and has that server. That it syncs the clock was seen on the one EC2 instance of 2026-12-25 only, in both releases.
+- The QEMU test of stage 1 boots its files and checks DHCP, the time server, the ena module, the CA bundle
+  and the missing SSM agent and sudo. The switch root from stage 1 into these images is tested in ec2-install-boot.
+- Proven on one `t3.small` on 2026-12-25 with ec2-install-boot, for `37feae4…-9` and `37feae4…-10`: stage 1
+  gets its network over ENA, reads S3 over TLS and switches root; the image as stage 2 then runs on the same
+  kernel with its own NetworkManager, chronyd synced to `169.254.169.123`, and its SSM agent registered (Run
+  Command). No other instance type was tried.
+- A `PERSISTENT` filesystem made with the ext4 defaults of a newer e2fsprogs (for example Ubuntu 26.04) is
+  refused by the fsck of Rocky 9, and `/data` stays unmounted. Seen on EC2; make it as the ec2-install-boot
+  README says.
+- An interactive Session Manager shell was not tried. Run Command only.
 - Rocky Linux 10 needs an x86-64-v3 CPU. The QEMU test runs with `-cpu host` and the `t3.small` has one, so an older CPU was never tried.
 
 License: Apache License 2.0, see [LICENSE](LICENSE).

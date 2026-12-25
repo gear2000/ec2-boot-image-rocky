@@ -13,6 +13,7 @@ Ordinary Docker base images have no kernel, no initrd and no init. These have:
 - the stock Rocky kernel and one initrd in `/boot`, not tied to one host (5.14 in 9, 6.12 in 10)
 - systemd, DHCP on ethernet and DNS with NetworkManager
 - the AWS SSM agent, started at boot, and sudo for its `ssm-user`
+- chrony, which takes the time from the Amazon Time Sync Service at `169.254.169.123`
 
 There is no SSH server, no cloud-init and no password. Access is through SSM.
 
@@ -44,4 +45,7 @@ task test    # puts each on an ext4 disk and boots that in QEMU. Needs /dev/kvm
 - They ran on one real EC2 instance only: on 2026-12-25 ec2-install-boot installed Rocky 9.9 and Rocky 10.3 on a `t3.small`, and SSM Run Command reached each over ENA. No other instance type was tried.
 - An interactive Session Manager shell was not tried.
 - QEMU has no ENA network card and no EC2 credentials. The QEMU test gets its DHCP address through virtio, and shows that the SSM agent starts, not that it registers.
+- QEMU cannot reach `169.254.169.123`. The QEMU test shows that chronyd is enabled, runs and has that server, not that it syncs the clock.
 - Rocky Linux 10 needs an x86-64-v3 CPU. The QEMU test runs with `-cpu host` and the `t3.small` has one, so an older CPU was never tried.
+
+License: Apache License 2.0, see [LICENSE](LICENSE).

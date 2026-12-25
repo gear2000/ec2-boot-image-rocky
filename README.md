@@ -41,7 +41,9 @@ then runs on the kernel of stage 1. That is why stage 1 and stage 2 come from th
 root=LABEL=TARGET_ROOT ro console=ttyS0 selinux=0
 ```
 
-Add a layer on top of the image for more behaviour, and use the stage 1 image of the same release with it.
+Add a layer on top of the image for more behaviour. Stage 1 must have the kernel of stage 2: use the
+`<commit>-<release>-stage1` tag of the same commit and release as the base of your stage 2 (`9`, `10` and
+`latest` move), or `TRANSITION=kexec`.
 
 SELinux is off through `selinux=0`. The image has no SELinux policy and no `/etc/selinux/config`, so its
 files need no labels.

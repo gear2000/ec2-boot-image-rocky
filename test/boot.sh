@@ -43,6 +43,7 @@ check "root is writable" 'PROBE root is writable'
 check "/etc/hosts and /etc/machine-id" 'PROBE hosts and machine-id ok'
 check "ssm-user becomes root with sudo" 'PROBE ssm-user becomes root with sudo'
 check "fsck checks the root disk" 'TARGET_ROOT: clean'
+check "time sync enabled, running and pointed at 169.254.169.123" 'PROBE chronyd uses 169.254.169.123'
 check "SSM agent started" 'Started .*amazon-ssm-agent'
 # Without EC2 credentials the agent then stops, and systemd starts it again later.
 check "SSM agent looked for its EC2 identity" 'Checking if agent identity type EC2'

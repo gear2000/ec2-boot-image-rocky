@@ -3,36 +3,35 @@ version: '3'
 vars:
   NAME: ec2-boot-image-rocky
   IMAGE: docker.io/config0/{{.NAME}}
+  # Stage 1 is made from each built image by the recipe in ec2-install-boot, at this ref.
+  # ponytail: the branch of its pull request until it is merged; then a commit of main.
+  EC2_INSTALL_BOOT: https://github.com/gear2000/ec2-install-boot.git#three-stage
 
 tasks:
   build:
-    desc: Build the OCI images of Rocky Linux 9 and 10 as {{.NAME}}:9 and {{.NAME}}:10
+    desc: Build the OCI images of Rocky Linux 9 and 10 as {{.NAME}}:9 and {{.NAME}}:10, and stage 1 of each as {{.NAME}}:9-stage1 and {{.NAME}}:10-stage1
     cmds:
-      - docker build --build-arg RELEASE=9 -t {{.NAME}}:9 .
-      - docker build --build-arg RELEASE=10 -t {{.NAME}}:10 .
+      - for: [9, 10]
+        cmd: >-
+          docker build --build-arg RELEASE={{.ITEM}} -t {{.NAME}}:{{.ITEM}} . &&
+          docker build --target stage1 --build-arg STAGE1_BASE={{.NAME}}:{{.ITEM}} -t {{.NAME}}:{{.ITEM}}-stage1 {{.EC2_INSTALL_BOOT}}
 
   test:
-    desc: Put each built image on an ext4 disk and boot it in QEMU
+    desc: Put each built image on an ext4 disk and boot it in QEMU, then boot its stage 1. Needs /dev/kvm
     cmds:
-      - docker build -q -f Dockerfile.test --build-arg RELEASE=9 -t {{.NAME}}-test:9 .
-      - docker run --rm --name {{.NAME}}-test-9 --device /dev/kvm {{.NAME}}-test:9
-      - docker build -q -f Dockerfile.test --build-arg RELEASE=10 -t {{.NAME}}-test:10 .
-      - docker run --rm --name {{.NAME}}-test-10 --device /dev/kvm {{.NAME}}-test:10
+      - for: [9, 10]
+        cmd: >-
+          docker build -q -f Dockerfile.test --build-arg RELEASE={{.ITEM}} -t {{.NAME}}-test:{{.ITEM}} . &&
+          docker run --rm --name {{.NAME}}-test-{{.ITEM}} --device /dev/kvm {{.NAME}}-test:{{.ITEM}} &&
+          docker run --rm --name {{.NAME}}-test-{{.ITEM}} --device /dev/kvm --entrypoint /test/stage1.sh {{.NAME}}-test:{{.ITEM}}
 
   push:
-    desc: Push 9 as 9 and TAG-9, and 10 as 10, TAG-10, latest and TAG. Needs a docker login to Docker Hub
+    desc: Push 9 as 9 and TAG-9, and 10 as 10, TAG-10, latest and TAG, each with its stage 1 beside it as <tag>-stage1. Needs a docker login to Docker Hub
     requires:
       vars: [TAG]
     cmds:
-      - docker tag {{.NAME}}:9 {{.IMAGE}}:9
-      - docker tag {{.NAME}}:9 {{.IMAGE}}:{{.TAG}}-9
-      - docker tag {{.NAME}}:10 {{.IMAGE}}:10
-      - docker tag {{.NAME}}:10 {{.IMAGE}}:{{.TAG}}-10
-      - docker tag {{.NAME}}:10 {{.IMAGE}}:latest
-      - docker tag {{.NAME}}:10 {{.IMAGE}}:{{.TAG}}
-      - docker push {{.IMAGE}}:9
-      - docker push {{.IMAGE}}:{{.TAG}}-9
-      - docker push {{.IMAGE}}:10
-      - docker push {{.IMAGE}}:{{.TAG}}-10
-      - docker push {{.IMAGE}}:latest
-      - docker push {{.IMAGE}}:{{.TAG}}
+      - >-
+        for t in 9:9 9:{{.TAG}}-9 10:10 10:{{.TAG}}-10 10:latest 10:{{.TAG}}; do
+        docker tag {{.NAME}}:${t%%:*} {{.IMAGE}}:${t#*:} &&
+        docker tag {{.NAME}}:${t%%:*}-stage1 {{.IMAGE}}:${t#*:}-stage1 &&
+        docker push {{.IMAGE}}:${t#*:} && docker push {{.IMAGE}}:${t#*:}-stage1 || exit 1; done

@@ -80,7 +80,8 @@ task test    # puts each on an ext4 disk and boots that in QEMU, also with scrip
 
 - The stage 1 images are built from the recipe of ec2-install-boot at the commit named in the Taskfile.
 - The QEMU test of stage 1 boots its files and checks DHCP, the time server, the ena module, the CA bundle
-  and the missing SSM agent and sudo. The switch root from stage 1 into these images is tested in ec2-install-boot.
+  and that the SSM agent, sudo and the unit of the scripts are not there. The switch root from stage 1 into
+  these images is tested in ec2-install-boot.
 - Proven on one `t3.small` on 2026-12-25 with ec2-install-boot, for `37feae4…-9` and `37feae4…-10`: stage 1
   gets its network over ENA, reads S3 over TLS and switches root; the image as stage 2 then runs on the same
   kernel with its own NetworkManager, chronyd synced to `169.254.169.123`, and its SSM agent registered (Run
@@ -89,8 +90,8 @@ task test    # puts each on an ext4 disk and boots that in QEMU, also with scrip
   refused by the fsck of Rocky 9, and `/data` stays unmounted. Seen on EC2; make it as the ec2-install-boot
   README says.
 - An interactive Session Manager shell was not tried. Run Command only.
-- The scripts of stage 2 ran in QEMU only, from a disk that the test made: two in sorted order as root, and a first
-  one that fails. Scripts that an install by ec2-install-boot put there were not tried yet, and none on EC2.
+- The test here runs the scripts of stage 2 in QEMU, from a disk that it made: two in sorted order as root, and a first
+  one that fails. The README of ec2-install-boot says what is proven with scripts that an install put there, and on EC2.
 - Rocky Linux 10 needs an x86-64-v3 CPU. The QEMU test runs with `-cpu host` and the `t3.small` has one, so an older CPU was never tried.
 
 License: Apache License 2.0, see [LICENSE](LICENSE).

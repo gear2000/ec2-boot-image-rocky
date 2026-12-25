@@ -48,18 +48,40 @@ Add a layer on top of the image for more behaviour. Stage 1 must have the kernel
 SELinux is off through `selinux=0`. The image has no SELinux policy and no `/etc/selinux/config`, so its
 files need no labels.
 
+## Scripts of stage 2
+
+The key `STAGE2_SCRIPTS` of ec2-install-boot names scripts in S3. An install puts them into
+`/etc/ec2-install-boot/stage2.d/` on disk 1 and does nothing else with them. Running them is the work of the
+stage 2 image. This is what every stage 2 image has to do:
+
+> At every boot, after the network is online, the image runs every executable file in that directory as root, in
+> sorted order, stops at the first failure, output in the journal. An empty or missing directory is not an error.
+
+Here `stage2-scripts.service` does it, with `/usr/local/sbin/stage2-scripts`:
+
+- `journalctl -u stage2-scripts` has the output.
+- When a script fails, the unit is failed (`systemctl --failed`). The boot and the SSM agent do not wait for the
+  scripts, so they go on.
+- Sorted means byte order, so `10-` comes before `9-`.
+- The network is online when there are a default route and a name server. After a minute without them the scripts
+  run anyway.
+
+An image built `FROM` this one has the unit too. An image from elsewhere needs the same, or `STAGE2_SCRIPTS` does
+nothing on it.
+
 ## Build and test
 
 ```
 task build   # builds ec2-boot-image-rocky:9 and :10, and 9-stage1 and 10-stage1
-task test    # puts each on an ext4 disk and boots that in QEMU, and boots each stage 1. Needs /dev/kvm
+task test    # puts each on an ext4 disk and boots that in QEMU, also with scripts, and boots each stage 1. Needs /dev/kvm
 ```
 
 ## Proven and not proven
 
 - The stage 1 images are built from the recipe of ec2-install-boot at the commit named in the Taskfile.
 - The QEMU test of stage 1 boots its files and checks DHCP, the time server, the ena module, the CA bundle
-  and the missing SSM agent and sudo. The switch root from stage 1 into these images is tested in ec2-install-boot.
+  and that the SSM agent, sudo and the unit of the scripts are not there. The switch root from stage 1 into
+  these images is tested in ec2-install-boot.
 - Proven on one `t3.small` on 2026-12-25 with ec2-install-boot, for `37feae4…-9` and `37feae4…-10`: stage 1
   gets its network over ENA, reads S3 over TLS and switches root; the image as stage 2 then runs on the same
   kernel with its own NetworkManager, chronyd synced to `169.254.169.123`, and its SSM agent registered (Run
@@ -68,6 +90,8 @@ task test    # puts each on an ext4 disk and boots that in QEMU, and boots each 
   refused by the fsck of Rocky 9, and `/data` stays unmounted. Seen on EC2; make it as the ec2-install-boot
   README says.
 - An interactive Session Manager shell was not tried. Run Command only.
+- The test here runs the scripts of stage 2 in QEMU, from a disk that it made: two in sorted order as root, and a first
+  one that fails. The README of ec2-install-boot says what is proven with scripts that an install put there, and on EC2.
 - Rocky Linux 10 needs an x86-64-v3 CPU. The QEMU test runs with `-cpu host` and the `t3.small` has one, so an older CPU was never tried.
 
 License: Apache License 2.0, see [LICENSE](LICENSE).

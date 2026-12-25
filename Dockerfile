@@ -13,7 +13,7 @@ COPY rootfs/ /
 # The kernel package leaves its kernel in /lib/modules. grubby, which is not installed, would copy it to /boot.
 # chrony takes the time from the Amazon Time Sync Service only. The grep fails the build if the pool line changed.
 # An empty machine-id makes each instance generate its own at its first boot.
-RUN systemctl enable NetworkManager amazon-ssm-agent chronyd \
+RUN systemctl enable NetworkManager amazon-ssm-agent chronyd stage2-scripts \
  && cp /lib/modules/*/vmlinuz "/boot/vmlinuz-$(ls /lib/modules)" \
  && sed -i 's/^pool .*/server 169.254.169.123 prefer iburst minpoll 4 maxpoll 4/' /etc/chrony.conf \
  && [ "$(grep -E '^(pool|server) ' /etc/chrony.conf)" = 'server 169.254.169.123 prefer iburst minpoll 4 maxpoll 4' ] \

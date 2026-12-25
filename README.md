@@ -65,6 +65,8 @@ Here `stage2-scripts.service` does it, with `/usr/local/sbin/stage2-scripts`:
 - Sorted means byte order, so `10-` comes before `9-`.
 - The network is online when there are a default route and a name server. After a minute without them the scripts
   run anyway.
+- The scripts also wait for the mount of `/data`, on a machine that has one. When its disk is missing they run after
+  90 seconds without it. A script that must not write below the mount point begins with `mountpoint -q /data || exit 1`.
 
 An image built `FROM` this one has the unit too. An image from elsewhere needs the same, or `STAGE2_SCRIPTS` does
 nothing on it.
@@ -90,8 +92,9 @@ task test    # puts each on an ext4 disk and boots that in QEMU, also with scrip
   refused by the fsck of Rocky 9, and `/data` stays unmounted. Seen on EC2; make it as the ec2-install-boot
   README says.
 - An interactive Session Manager shell was not tried. Run Command only.
-- The test here runs the scripts of stage 2 in QEMU, from a disk that it made: two in sorted order as root, and a first
-  one that fails. The README of ec2-install-boot says what is proven with scripts that an install put there, and on EC2.
+- The test here runs the scripts of stage 2 in QEMU, from a disk that it made: two in sorted order as root, after a slow
+  mount of `/data`, and a first one that fails. The README of ec2-install-boot says what is proven with scripts that an
+  install put there, and on EC2.
 - Rocky Linux 10 needs an x86-64-v3 CPU. The QEMU test runs with `-cpu host` and the `t3.small` has one, so an older CPU was never tried.
 
 License: Apache License 2.0, see [LICENSE](LICENSE).

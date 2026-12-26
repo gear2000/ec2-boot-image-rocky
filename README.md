@@ -1,14 +1,13 @@
 # ec2-boot-image-rocky
 
-Rocky Linux 9 and Rocky Linux 10 as bootable OCI images, `config0/ec2-boot-image-rocky` on Docker Hub, public:
+Rocky Linux 9 and Rocky Linux 10 as bootable OCI images, `config0/ec2-boot-image-rocky` on Docker Hub, public.
 
-| Tag | Release |
-|---|---|
-| `9` and `<commit>-9` | Rocky Linux 9 |
-| `10` and `<commit>-10` | Rocky Linux 10 |
-| `latest` and `<commit>` | the same image as `10` |
+| System | Stage 1 tag | Stage 2 tag |
+|---|---|---|
+| Rocky Linux 9 | `docker.io/config0/ec2-boot-image-rocky:9-stage1` | `docker.io/config0/ec2-boot-image-rocky:9-stage2` |
+| Rocky Linux 10 | `docker.io/config0/ec2-boot-image-rocky:10-stage1` | `docker.io/config0/ec2-boot-image-rocky:10-stage2` |
 
-Each tag `<tag>` has a stage 1 image `<tag>-stage1` beside it, for example `10-stage1` and `<commit>-10-stage1`.
+The tag without `-stage1` or `-stage2` names the same image as `<tag>-stage2`. Commit tags use the same pattern, for example `:<commit>-10-stage1` and `:<commit>-10-stage2` beside `:<commit>-10`. The `latest` tag is the same image as `10`.
 
 Ordinary Docker base images have no kernel, no initrd and no init. These have:
 
@@ -32,7 +31,7 @@ dnf and no install code. It is an image `FROM scratch` with three files: `stage1
 ## How ec2-install-boot uses it
 
 ec2-install-boot boots every machine from disk 0. Its stage 0 writes the stage 1 files of, for example,
-`10-stage1` to disk 0, and unpacks `10` (stage 2) onto an ext4 disk labelled `TARGET_ROOT` with an
+`10-stage1` to disk 0, and unpacks `10-stage2` onto an ext4 disk labelled `TARGET_ROOT` with an
 `/etc/fstab`. At each boot, stage 1 runs from RAM, reads S3, and switches root to this OS on disk 1, which
 then runs on the kernel of stage 1. That is why stage 1 and stage 2 come from the same release. With
 `TRANSITION=kexec`, stage 1 loads the kernel and initrd of `/boot` on disk 1 instead, with:
@@ -41,9 +40,7 @@ then runs on the kernel of stage 1. That is why stage 1 and stage 2 come from th
 root=LABEL=TARGET_ROOT ro console=ttyS0 selinux=0
 ```
 
-Add a layer on top of the image for more behaviour. Stage 1 must have the kernel of stage 2: use the
-`<commit>-<release>-stage1` tag of the same commit and release as the base of your stage 2 (`9`, `10` and
-`latest` move), or `TRANSITION=kexec`.
+To add your own packages or units on top of these images, follow [Own images](https://github.com/gear2000/ec2-install-boot/blob/main/docs/own-images.md) in ec2-install-boot.
 
 SELinux is off through `selinux=0`. The image has no SELinux policy and no `/etc/selinux/config`, so its
 files need no labels.
@@ -75,7 +72,7 @@ nothing on it.
 
 ```
 task build   # builds ec2-boot-image-rocky:9 and :10, and 9-stage1 and 10-stage1
-task test    # puts each on an ext4 disk and boots that in QEMU, also with scripts, and boots each stage 1. Needs /dev/kvm
+task test    # checks the kernel matches for each pair, puts each on an ext4 disk and boots that in QEMU, also with scripts, and boots each stage 1. Needs /dev/kvm
 ```
 
 ## Proven and not proven
